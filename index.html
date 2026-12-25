@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DOUBLE スタンプカード</title>
+<meta name="apple-mobile-web-app-title" content="DOUBLEスタンプ">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f1ea">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+<style>
+html,body{margin:0;height:100%;background:#f6f1ea;overflow:hidden}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:#f6f1ea}
+</style>
+</head>
+<body>
+<!-- DOUBLE スタンプカードの入口。ホーム画面のアイコンを出すためのページで、中身は Google のアプリ（下の EXEC）をはめこんで表示する -->
+<iframe id="app" title="DOUBLE スタンプカード" allow="web-share; clipboard-write"></iframe>
+<script>
+(function () {
+  'use strict';
+  var EXEC = 'https://script.google.com/macros/s/AKfycbzfdzwLMtz_1IbW6KxsK6NZAYWb9WJ-1OqafXUAq41aKxmRvHCarwwXXH33rJALNu2X1A/exec';
+  var KEY = 'double-stamp-token';
+  var ok = function (t) { return /^[0-9a-f]{16,40}$/.test(String(t || '')); };
+  var get = function () { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  var put = function (t) { try { localStorage.setItem(KEY, t); } catch (e) {} };
+  var q = new URLSearchParams(location.search);
+  var m = q.get('m');
+  if (ok(m)) put(m); else { m = get(); if (!ok(m)) m = ''; }
+  // ホーム画面に追加したときに、このお客様のカードが開くように、アドレスにカードの印を入れておく
+  var mark = function (t) {
+    if (!ok(t)) return;
+    if (new URLSearchParams(location.search).get('m') !== t) history.replaceState(null, '', location.pathname + '?m=' + t);
+  };
+  mark(m);
+  var src = EXEC + '?emb=1' + (m ? '&m=' + m : '');
+  if (q.get('preview')) src = EXEC + '?emb=1&preview=' + encodeURIComponent(q.get('preview'));
+  document.getElementById('app').src = src;
+  // 中のアプリで登録したとき・カードを開いたときに、カードの印を受け取る
+  window.addEventListener('message', function (e) {
+    if (!/\.googleusercontent\.com$/.test(new URL(e.origin).hostname)) return;
+    var d = e.data || {};
+    if (d.dsToken && ok(d.dsToken)) { put(d.dsToken); mark(d.dsToken); }
+  });
+})();
+</script>
+</body>
+</html>
